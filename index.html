@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroSmart - Tecnología para el Campo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Header y Navegación */
+        header {
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%);
+            color: white;
+            padding: 1rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo img {
+            height: 50px;
+            width: auto;
+            transform: scale(3.5);
+            transform-origin: center;
+        }
+
+        .nav-center {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            transition: color 0.3s;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            color: #a8d08d;
+        }
+
+        /* Botones de Login/Registro */
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-login, .btn-register {
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            border: 2px solid white;
+        }
+
+        .btn-login {
+            background: transparent;
+            color: white;
+        }
+
+        .btn-login:hover {
+            background: white;
+            color: #2d5016;
+        }
+
+        .btn-register {
+            background: #ff6b35;
+            color: white;
+            border-color: #ff6b35;
+        }
+
+        .btn-register:hover {
+            background: #ff8555;
+            border-color: #ff8555;
+            transform: translateY(-2px);
+        }
+
+        /* Usuario logueado */
+        .user-menu {
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+        }
+
+        .user-menu.active {
+            display: flex;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            color: #2d5016;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .user-name {
+            cursor: pointer;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 1rem;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            min-width: 200px;
+            display: none;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 1rem;
+            color: #333;
+            text-decoration: none;
+            display: block;
+            transition: background 0.3s;
+        }
+
+        .dropdown-item:hover {
+            background: #f5f5f5;
+        }
+
+        .dropdown-item:first-child {
+            border-radius: 10px 10px 0 0;
+        }
+
+        .dropdown-item:last-child {
+            border-radius: 0 0 10px 10px;
+            color: #c62828;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #666;
+            background: none;
+            border: none;
+        }
+
+        .modal-close:hover {
+            color: #c62828;
+        }
+
+        .modal h2 {
+            color: #2d5016;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4a7c2c;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background: #4a7c2c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1rem;
+        }
+
+        .btn-submit:hover {
+            background: #2d5016;
+        }
+
+        .switch-form {
+            text-align: center;
+            margin-top: 1rem;
+            color: #666;
+        }
+
+        .switch-form a {
+            color: #4a7c2c;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .switch-form a:hover {
+            text-decoration: underline;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(rgba(45, 80, 22, 0.5), rgba(74, 124, 44, 0.5)), 
+                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070') center/cover;
+            background-attachment: fixed;
+            color: white;
+            text-align: center;
+            padding: 150px 2rem 100px;
+            margin-top: 60px;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background: #ff6b35;
+            color: white;
+            padding: 1rem 2.5rem;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        .cta-button:hover {
+            background: #ff8555;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+        }
+
+        /* Features */
+        .features {
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+        }
+
+        .features h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #2d5016;
+            margin-bottom: 3rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(74, 124, 44, 0.2);
+            border-color: #4a7c2c;
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            color: #2d5016;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .feature-card p {
+            color: #666;
+            line-height: 1.8;
+        }
+
+        /* Footer */
+        footer {
+            background: #2d5016;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+
+        .social-links {
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+        }
+
+        .social-links a {
+            color: white;
+            font-size: 1.5rem;
+            transition: color 0.3s;
+        }
+
+        .social-links a:hover {
+            color: #a8d08d;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            nav {
+                flex-wrap: wrap;
+            }
+
+            .nav-center {
+                flex-direction: column;
+                gap: 0.5rem;
+                order: 3;
+                width: 100%;
+                margin-top: 1rem;
+            }
+
+            .auth-buttons {
+                gap: 0.5rem;
+            }
+
+            .btn-login, .btn-register {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .features h2 {
+                font-size: 2rem;
+            }
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <nav>
+            <div class="logo">
+                <img src="logo-agrosmart.png" alt="AgroSmart Logo">
+            </div>
+            <ul class="nav-center">
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="#tienda">Tienda</a></li>
+                <li><a href="mapa-plagas.html">Mapa de Plagas</a></li>
+                <li><a href="fertilizantes.html">Fertilizantes</a></li>
+                <li><a href="#guia">Guía Sostenible</a></li>
+                <li><a href="clima.html">Clima</a></li>
+                <li><a href="comunidad.html">Comunidad</a></li>
+            </ul>
+
+            <!-- Botones Login/Registro (mostrar si NO está logueado) -->
+            <div class="auth-buttons" id="authButtons">
+                <a href="#" class="btn-login" onclick="abrirModal('login')">Iniciar Sesión</a>
+                <a href="#" class="btn-register" onclick="abrirModal('registro')">Registrarse</a>
+            </div>
+
+            <!-- Menú de usuario (mostrar si está logueado) -->
+            <div class="user-menu" id="userMenu">
+                <span class="user-name" id="userName" onclick="toggleDropdown()">Usuario</span>
+                <div class="user-avatar" onclick="toggleDropdown()">U</div>
+                <div class="dropdown-menu" id="dropdownMenu">
+                    <a href="#" class="dropdown-item">Mi Perfil</a>
+                    <a href="#" class="dropdown-item">Mis Reportes</a>
+                    <a href="#" class="dropdown-item">Configuración</a>
+                    <a href="#" class="dropdown-item" onclick="cerrarSesion()">Cerrar Sesión</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Modal Login -->
+    <div id="modalLogin" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="cerrarModal('login')">×</button>
+            <h2>Iniciar Sesión</h2>
+            <form id="formLogin" onsubmit="iniciarSesion(event)">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-submit">Ingresar</button>
+                <div class="switch-form">
+                    ¿No tienes cuenta? <a onclick="cambiarModal('login', 'registro')">Regístrate aquí</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Registro -->
+    <div id="modalRegistro" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="cerrarModal('registro')">×</button>
+            <h2>Crear Cuenta</h2>
+            <form id="formRegistro" onsubmit="registrarUsuario(event)">
+                <div class="form-group">
+                    <label for="regNombre">Nombre Completo</label>
+                    <input type="text" id="regNombre" required placeholder="Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Contraseña</label>
+                    <input type="password" id="regPassword" required placeholder="Mínimo 6 caracteres">
+                </div>
+                <div class="form-group">
+                    <label for="regPasswordConfirm">Confirmar Contraseña</label>
+                    <input type="password" id="regPasswordConfirm" required placeholder="Repite tu contraseña">
+                </div>
+                <button type="submit" class="btn-submit">Crear Cuenta</button>
+                <div class="switch-form">
+                    ¿Ya tienes cuenta? <a onclick="cambiarModal('registro', 'login')">Inicia sesión aquí</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section id="inicio" class="hero">
+        <h1>Bienvenido a AgroSmart</h1>
+        <p>Conectamos agricultores, datos y sostenibilidad para construir un futuro más productivo y responsable con la tierra.</p>
+        <a href="#nosotros" class="cta-button">Conócenos</a>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features">
+        <h2>Nuestras Herramientas</h2>
+        <div class="features-grid">
+            <div class="feature-card" onclick="location.href='#tienda'">
+                <div class="feature-icon">🛒</div>
+                <h3>Tienda Agrícola</h3>
+                <p>Encuentra los mejores productos y servicios para tu campo.</p>
+            </div>
+
+            <div class="feature-card" onclick="location.href='mapa-plagas.html'">
+                <div class="feature-icon">🗺️</div>
+                <h3>Mapa de Plagas</h3>
+                <p>Reporta y consulta plagas en tu zona mediante imágenes satelitales.</p>
+            </div>
+
+            <div class="feature-card" onclick="location.href='fertilizantes.html'">
+                <div class="feature-icon">🧪</div>
+                <h3>Control de Fertilizantes</h3>
+                <p>Gestiona y optimiza el uso de fertilizantes en tus cultivos.</p>
+            </div>
+
+            <div class="feature-card" onclick="location.href='#guia'">
+                <div class="feature-icon">📚</div>
+                <h3>Guía de Prácticas Sostenibles</h3>
+                <p>Aprende técnicas de agricultura sostenible.</p>
+            </div>
+
+            <div class="feature-card" onclick="location.href='clima.html'">
+                <div class="feature-icon">🌤️</div>
+                <h3>Pronóstico del Clima</h3>
+                <p>Consulta el clima de tu localidad en tiempo real.</p>
+            </div>
+
+            <div class="feature-card" onclick="location.href='comunidad.html'">
+                <div class="feature-icon">👥</div>
+                <h3>Comunidad</h3>
+                <p>Deja tu reseña y valoración sobre nuestra página agrícola.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Secciones placeholder -->
+    <section id="tienda" style="padding: 4rem 2rem; background: #f5f5f5;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+            <h2 style="color: #2d5016; font-size: 2.5rem; margin-bottom: 1rem;">🛒 Tienda Agrícola</h2>
+            <p style="font-size: 1.2rem; color: #666;">Próximamente: Catálogo completo de productos</p>
+        </div>
+    </section>
+
+    <section id="guia" style="padding: 4rem 2rem;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+            <h2 style="color: #2d5016; font-size: 2.5rem; margin-bottom: 1rem;">📚 Guía de Prácticas Sostenibles</h2>
+            <p style="font-size: 1.2rem; color: #666;">Próximamente: Recursos educativos</p>
+        </div>
+    </section>
+
+    <section id="nosotros" style="padding: 4rem 2rem; background: #f5f5f5;">
+        <div style="max-width: 1000px; margin: 0 auto; text-align: center;">
+            <h2 style="color: #2d5016; font-size: 2.5rem; margin-bottom: 1rem;">🌱 Sobre Nosotros</h2>
+            <p style="font-size: 1.2rem; color: #555; margin-bottom: 2rem;">
+                AgroSmart es una plataforma digital desarrollada para transformar la forma en que trabajan los agricultores.
+            </p>
+            <div style="background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 5px 25px rgba(0,0,0,0.1); text-align: left;">
+                <h3 style="color: #2d5016; font-size: 1.8rem;">🌾 Misión</h3>
+                <p style="font-size: 1.1rem; color: #444; margin: 1rem 0 2rem;">
+                    Brindar a los agricultores herramientas integrales para gestionar sus cultivos de manera sostenible.
+                </p>
+                <h3 style="color: #2d5016; font-size: 1.8rem;">🌍 Visión</h3>
+                <p style="font-size: 1.1rem; color: #444;">
+                    Ser una plataforma líder en innovación agrícola, conectando tecnología y campo.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p><strong>AgroSmart</strong> - Tecnología al servicio del campo</p>
+        <p>© 2024 AgroSmart. Todos los derechos reservados.</p>
+        <div class="social-links">
+            <a href="#" title="Facebook">📘</a>
+            <a href="#" title="Instagram">📷</a>
+            <a href="#" title="WhatsApp">💬</a>
+            <a href="#" title="Email">✉️</a>
+        </div>
+    </footer>
+
+    <script>
+        // Sistema de autenticación simple
+        let usuarioActual = null;
+
+        // Abrir modal
+        function abrirModal(tipo) {
+            event.preventDefault();
+            document.getElementById(`modal${tipo.charAt(0).toUpperCase() + tipo.slice(1)}`).classList.add('active');
+        }
+
+        // Cerrar modal
+        function cerrarModal(tipo) {
+            document.getElementById(`modal${tipo.charAt(0).toUpperCase() + tipo.slice(1)}`).classList.remove('active');
+        }
+
+        // Cambiar entre modales
+        function cambiarModal(desde, hacia) {
+            cerrarModal(desde);
+            abrirModal(hacia);
+        }
+
+        // Registrar usuario
+        function registrarUsuario(e) {
+            e.preventDefault();
+            
+            const nombre = document.getElementById('regNombre').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+
+            if (password !== passwordConfirm) {
+                alert('Las contraseñas no coinciden');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('La contraseña debe tener al menos 6 caracteres');
+                return;
+            }
+
+            // Guardar en localStorage (simulación)
+            const usuario = { nombre, email, password };
+            localStorage.setItem('usuario_' + email, JSON.stringify(usuario));
+
+            alert('✅ Cuenta creada exitosamente. Ahora puedes iniciar sesión');
+            cambiarModal('registro', 'login');
+        }
+
+        // Iniciar sesión
+        function iniciarSesion(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            // Buscar usuario en localStorage
+            const usuarioGuardado = localStorage.getItem('usuario_' + email);
+            
+            if (!usuarioGuardado) {
+                alert('❌ Usuario no encontrado. Por favor regístrate primero');
+                return;
+            }
+
+            const usuario = JSON.parse(usuarioGuardado);
+
+            if (usuario.password !== password) {
+                alert('❌ Contraseña incorrecta');
+                return;
+            }
+
+            // Login exitoso
+            usuarioActual = usuario;
+            localStorage.setItem('sesion_actual', JSON.stringify(usuario));
+            mostrarUsuarioLogueado();
+            cerrarModal('login');
+            alert('✅ ¡Bienvenido ' + usuario.nombre + '!');
+        }
+
+        // Mostrar usuario logueado
+        function mostrarUsuarioLogueado() {
+            document.getElementById('authButtons').style.display = 'none';
+            document.getElementById('userMenu').classList.add('active');
+            document.getElementById('userName').textContent = usuarioActual.nombre;
+            document.querySelector('.user-avatar').textContent = usuarioActual.nombre.charAt(0).toUpperCase();
+        }
+
+        // Toggle dropdown
+        function toggleDropdown() {
+            document.getElementById('dropdownMenu').classList.toggle('show');
+        }
+
+        // Cerrar sesión
+        function cerrarSesion() {
+            event.preventDefault();
+            localStorage.removeItem('sesion_actual');
+            usuarioActual = null;
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('userMenu').classList.remove('active');
+            document.getElementById('dropdownMenu').classList.remove('show');
+            alert('✅ Sesión cerrada');
+        }
+
+        // Verificar sesión al cargar
+        window.onload = function() {
+            const sesion = localStorage.getItem('sesion_actual');
+            if (sesion) {
+                usuarioActual = JSON.parse(sesion);
+                mostrarUsuarioLogueado();
+            }
+        };
+
+        // Cerrar modales al hacer clic fuera
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+            
+            // Cerrar dropdown si se hace clic fuera
+            if (!event.target.closest('.user-menu')) {
+                document.getElementById('dropdownMenu').classList.remove('show');
+            }
+        };
+
+        // Animaciones
+        const cards = document.querySelectorAll('.feature-card');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        cards.forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'all 0.6s ease-out';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

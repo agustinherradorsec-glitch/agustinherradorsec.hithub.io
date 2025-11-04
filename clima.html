@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Meteorológico - AgroSmart</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+        }
+
+        .back-btn {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 2px solid white;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .back-btn:hover {
+            background: white;
+            color: #2d5016;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* Info box */
+        .info-box {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .info-box h2 {
+            color: #2d5016;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-box p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        /* Radar meteorológico */
+        .radar-container {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            color: #2d5016;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .radar-map {
+            width: 100%;
+            height: 600px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #e0e0e0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .radar-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .radar-btn {
+            padding: 1rem 2rem;
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .radar-btn:hover {
+            background: #4a7c2c;
+            color: white;
+            border-color: #4a7c2c;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 124, 44, 0.2);
+        }
+
+        .radar-btn.active {
+            background: #4a7c2c;
+            color: white;
+            border-color: #4a7c2c;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .radar-map {
+                height: 400px;
+            }
+
+            .radar-controls {
+                flex-direction: column;
+            }
+
+            .radar-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🛰️ Radar Meteorológico</h1>
+        <a href="index.html" class="back-btn">← Volver</a>
+    </div>
+
+    <!-- Container -->
+    <div class="container">
+        <!-- Info -->
+        <div class="info-box">
+            <h2>📍 Arroyito, Córdoba, Argentina</h2>
+            <p>Radar meteorológico en tiempo real para tu localidad</p>
+        </div>
+
+        <!-- Radar -->
+        <div class="radar-container">
+            <h2 class="section-title">🌍 Mapa Meteorológico Interactivo</h2>
+            <div class="radar-map" id="radarMap">
+                <!-- Mapa de radar -->
+            </div>
+            <div class="radar-controls">
+                <button class="radar-btn active" onclick="cambiarCapaRadar('lluvia')">🌧️ Lluvia</button>
+                <button class="radar-btn" onclick="cambiarCapaRadar('nubes')">☁️ Nubes</button>
+                <button class="radar-btn" onclick="cambiarCapaRadar('temperatura')">🌡️ Temperatura</button>
+                <button class="radar-btn" onclick="cambiarCapaRadar('viento')">💨 Viento</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Coordenadas de Arroyito, Córdoba
+        const currentLat = -31.4165;
+        const currentLon = -63.0572;
+
+        // Cargar radar al inicio
+        window.onload = function() {
+            cargarRadar('rain');
+        };
+
+        // Cargar radar meteorológico
+        function cargarRadar(overlay = 'rain') {
+            const radarMap = document.getElementById('radarMap');
+            
+            radarMap.innerHTML = `
+                <iframe 
+                    width="100%" 
+                    height="100%" 
+                    src="https://embed.windy.com/embed2.html?lat=${currentLat}&lon=${currentLon}&detailLat=${currentLat}&detailLon=${currentLon}&width=100%&height=600&zoom=9&level=surface&overlay=${overlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=true&metricWind=km/h&metricTemp=°C&radarRange=-1"
+                    frameborder="0"
+                    style="border-radius: 10px;">
+                </iframe>
+            `;
+        }
+
+        // Cambiar capa del radar
+        function cambiarCapaRadar(tipo) {
+            const tipos = {
+                'lluvia': 'rain',
+                'nubes': 'clouds',
+                'temperatura': 'temp',
+                'viento': 'wind'
+            };
+
+            const overlay = tipos[tipo] || 'rain';
+            cargarRadar(overlay);
+
+            // Actualizar botón activo
+            document.querySelectorAll('.radar-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

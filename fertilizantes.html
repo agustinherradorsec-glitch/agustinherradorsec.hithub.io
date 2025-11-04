@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Fertilizantes - AgroSmart</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .section {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid #e0e0e0;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-header h3 {
+            color: #2d5016;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-header .toggle {
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+
+        .section-header .toggle.open {
+            transform: rotate(180deg);
+        }
+
+        .section-content {
+            display: block;
+        }
+
+        .section-content.collapsed {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #555;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group input {
+            flex: 1;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4a7c2c;
+            box-shadow: 0 0 0 3px rgba(74, 124, 44, 0.1);
+        }
+
+        .unit {
+            color: #666;
+            font-weight: 500;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .info-icon {
+            cursor: help;
+            color: #4a7c2c;
+            font-size: 1.1rem;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #4a7c2c 0%, #2d5016 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-top: 1.5rem;
+        }
+
+        .result-box h4 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+
+        .result-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .result-label {
+            font-weight: 500;
+        }
+
+        .result-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-calculate {
+            background: #ff6b35;
+            color: white;
+        }
+
+        .btn-calculate:hover {
+            background: #ff8555;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-reset {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .btn-reset:hover {
+            background: #d0d0d0;
+        }
+
+        .btn-save {
+            background: #4a7c2c;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #2d5016;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 124, 44, 0.3);
+        }
+
+        .help-text {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 0.3rem;
+            font-style: italic;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+
+            .content {
+                padding: 1rem;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="index.html" style="position: absolute; left: 2rem; top: 2rem; color: #4a7c2c; text-decoration: none; font-size: 1.5rem;">← Volver</a>
+            <h1>🧪 Calculadora de Fertilizantes</h1>
+            <p>Calcula la cantidad exacta de fertilizante para tus cultivos</p>
+        </div>
+
+        <div class="content">
+            <!-- Sección: Área de aplicación -->
+            <div class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h3>📏 Área de aplicación</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="area">Área del terreno</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="area" placeholder="Ej: 10" min="0" step="0.1">
+                            <select id="area-unit" class="unit" style="padding: 0.8rem; border: 2px solid #e0e0e0; border-radius: 10px;">
+                                <option value="ha">hectáreas</option>
+                                <option value="m2">m²</option>
+                                <option value="acres">acres</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Etiqueta del fertilizante -->
+            <div class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h3>🏷️ Etiqueta del fertilizante</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="nitrogen">Nitrógeno (N)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="nitrogen" placeholder="Ej: 15" min="0" max="100" step="0.1">
+                            <span class="unit">%</span>
+                        </div>
+                        <p class="help-text">Porcentaje de Nitrógeno en el fertilizante</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phosphorus">Fósforo (P)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="phosphorus" placeholder="Ej: 15" min="0" max="100" step="0.1">
+                            <span class="unit">%</span>
+                        </div>
+                        <p class="help-text">Porcentaje de Fósforo (P₂O₅)</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="potassium">Potasio (K)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="potassium" placeholder="Ej: 15" min="0" max="100" step="0.1">
+                            <span class="unit">%</span>
+                        </div>
+                        <p class="help-text">Porcentaje de Potasio (K₂O)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Tasas de aplicación deseadas -->
+            <div class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h3>🎯 Tasas de aplicación deseadas</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="n-rate">Tasa de Nitrógeno (N)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="n-rate" placeholder="Ej: 100" min="0" step="0.1">
+                            <span class="unit">kg/ha</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="p-rate">Tasa de Fósforo (P₂O₅)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="p-rate" placeholder="Ej: 50" min="0" step="0.1">
+                            <span class="unit">kg/ha</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="k-rate">Tasa de Potasio (K₂O)</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="k-rate" placeholder="Ej: 80" min="0" step="0.1">
+                            <span class="unit">kg/ha</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Instrucciones de aplicación -->
+            <div class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h3>📋 Instrucciones de aplicación</h3>
+                    <span class="toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="fert-rate">Tasa de fertilizante</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="fert-rate" placeholder="Ej: 200" min="0" step="0.1">
+                            <span class="unit">kg/ha</span>
+                        </div>
+                        <p class="help-text">Cantidad total de fertilizante a aplicar</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bag-weight">Peso de la bolsa</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="bag-weight" placeholder="Ej: 50" min="0" step="0.1">
+                            <span class="unit">kg</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="num-bags">Número de bolsas</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="num-bags" placeholder="Se calculará automáticamente" readonly>
+                            <span class="unit">bolsas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resultados -->
+            <div class="result-box" id="results" style="display: none;">
+                <h4>📊 Resultados del cálculo</h4>
+                <div class="result-item">
+                    <span class="result-label">Total de fertilizante necesario:</span>
+                    <span class="result-value" id="total-fert">0 kg</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Nitrógeno a aplicar:</span>
+                    <span class="result-value" id="total-n">0 kg</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Fósforo a aplicar:</span>
+                    <span class="result-value" id="total-p">0 kg</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Potasio a aplicar:</span>
+                    <span class="result-value" id="total-k">0 kg</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Número de bolsas necesarias:</span>
+                    <span class="result-value" id="total-bags">0 bolsas</span>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="buttons">
+                <button class="btn btn-calculate" onclick="calcular()">
+                    💡 Calcular
+                </button>
+                <button class="btn btn-reset" onclick="limpiar()">
+                    🔄 Limpiar
+                </button>
+            </div>
+
+            <div class="buttons" style="margin-top: 1rem;">
+                <button class="btn btn-save" onclick="guardarCalculo()">
+                    💾 Guardar cálculo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle secciones colapsables
+        function toggleSection(header) {
+            const content = header.nextElementSibling;
+            const toggle = header.querySelector('.toggle');
+            
+            content.classList.toggle('collapsed');
+            toggle.classList.toggle('open');
+        }
+
+        // Función principal de cálculo
+        function calcular() {
+            // Obtener valores de entrada
+            const area = parseFloat(document.getElementById('area').value) || 0;
+            const areaUnit = document.getElementById('area-unit').value;
+            
+            const nitrogen = parseFloat(document.getElementById('nitrogen').value) || 0;
+            const phosphorus = parseFloat(document.getElementById('phosphorus').value) || 0;
+            const potassium = parseFloat(document.getElementById('potassium').value) || 0;
+            
+            const nRate = parseFloat(document.getElementById('n-rate').value) || 0;
+            const pRate = parseFloat(document.getElementById('p-rate').value) || 0;
+            const kRate = parseFloat(document.getElementById('k-rate').value) || 0;
+            
+            const bagWeight = parseFloat(document.getElementById('bag-weight').value) || 0;
+
+            // Validaciones
+            if (area <= 0) {
+                alert('Por favor ingresa un área válida');
+                return;
+            }
+
+            if (nitrogen <= 0 && phosphorus <= 0 && potassium <= 0) {
+                alert('Por favor ingresa al menos un valor de N, P o K');
+                return;
+            }
+
+            // Convertir área a hectáreas si es necesario
+            let areaHa = area;
+            if (areaUnit === 'm2') {
+                areaHa = area / 10000;
+            } else if (areaUnit === 'acres') {
+                areaHa = area * 0.404686;
+            }
+
+            // Calcular cantidad total de nutrientes necesarios
+            const totalN = nRate * areaHa;
+            const totalP = pRate * areaHa;
+            const totalK = kRate * areaHa;
+
+            // Calcular cantidad de fertilizante necesaria basada en el nutriente limitante
+            let fertNeeded = 0;
+            if (nitrogen > 0 && nRate > 0) {
+                fertNeeded = Math.max(fertNeeded, (totalN / nitrogen) * 100);
+            }
+            if (phosphorus > 0 && pRate > 0) {
+                fertNeeded = Math.max(fertNeeded, (totalP / phosphorus) * 100);
+            }
+            if (potassium > 0 && kRate > 0) {
+                fertNeeded = Math.max(fertNeeded, (totalK / potassium) * 100);
+            }
+
+            // Calcular número de bolsas
+            const numBags = bagWeight > 0 ? Math.ceil(fertNeeded / bagWeight) : 0;
+
+            // Actualizar campos de resultados
+            document.getElementById('fert-rate').value = (fertNeeded / areaHa).toFixed(2);
+            document.getElementById('num-bags').value = numBags;
+
+            // Mostrar resultados
+            document.getElementById('total-fert').textContent = fertNeeded.toFixed(2) + ' kg';
+            document.getElementById('total-n').textContent = totalN.toFixed(2) + ' kg';
+            document.getElementById('total-p').textContent = totalP.toFixed(2) + ' kg';
+            document.getElementById('total-k').textContent = totalK.toFixed(2) + ' kg';
+            document.getElementById('total-bags').textContent = numBags + ' bolsas';
+
+            // Mostrar caja de resultados
+            document.getElementById('results').style.display = 'block';
+
+            // Scroll suave hacia los resultados
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Limpiar formulario
+        function limpiar() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(input => input.value = '');
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('area-unit').value = 'ha';
+        }
+
+        // Guardar cálculo (placeholder para futuro)
+        function guardarCalculo() {
+            const resultBox = document.getElementById('results');
+            
+            if (resultBox.style.display === 'none') {
+                alert('⚠️ Primero debes calcular los valores antes de guardar');
+                return;
+            }
+
+            // Aquí se conectará con la base de datos
+            const calculo = {
+                fecha: new Date().toISOString(),
+                area: document.getElementById('area').value,
+                areaUnit: document.getElementById('area-unit').value,
+                nitrogen: document.getElementById('nitrogen').value,
+                phosphorus: document.getElementById('phosphorus').value,
+                potassium: document.getElementById('potassium').value,
+                totalFert: document.getElementById('total-fert').textContent,
+                totalBags: document.getElementById('total-bags').textContent
+            };
+
+            console.log('Cálculo a guardar:', calculo);
+            alert('✅ Cálculo guardado exitosamente\n\n(En producción se guardará en la base de datos MySQL)');
+        }
+
+        // Auto-calcular bolsas cuando cambia el peso
+        document.getElementById('bag-weight').addEventListener('input', function() {
+            const fertRate = parseFloat(document.getElementById('fert-rate').value) || 0;
+            const bagWeight = parseFloat(this.value) || 0;
+            const area = parseFloat(document.getElementById('area').value) || 0;
+            
+            if (fertRate > 0 && bagWeight > 0 && area > 0) {
+                const totalFert = fertRate * area;
+                const numBags = Math.ceil(totalFert / bagWeight);
+                document.getElementById('num-bags').value = numBags;
+            }
+        });
+    </script>
+</body>
+</html>

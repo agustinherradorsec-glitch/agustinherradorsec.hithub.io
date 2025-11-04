@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Plagas - AgroSmart</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            position: relative;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            height: 50px;
+        }
+
+        .back-btn {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 2px solid white;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .back-btn:hover {
+            background: white;
+            color: #2d5016;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+        }
+
+        /* Layout principal */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+
+        /* Panel lateral */
+        .sidebar {
+            width: 400px;
+            background: white;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            background: #f0f0f0;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            background: #f0f0f0;
+            border: none;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: white;
+            color: #4a7c2c;
+            border-bottom: 3px solid #4a7c2c;
+        }
+
+        .tab:hover {
+            background: #e8e8e8;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 1.5rem;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Formulario de reporte */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4a7c2c;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:hover {
+            background: #ff8555;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        /* Guía de plagas */
+        .plague-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .plague-card {
+            background: #f9f9f9;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .plague-card:hover {
+            border-color: #4a7c2c;
+            box-shadow: 0 5px 15px rgba(74, 124, 44, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .plague-card-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .plague-icon {
+            width: 60px;
+            height: 60px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .plague-info h3 {
+            color: #2d5016;
+            margin-bottom: 0.3rem;
+        }
+
+        .plague-severity {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .severity-low { background: #c8e6c9; color: #2e7d32; }
+        .severity-medium { background: #ffe082; color: #f57c00; }
+        .severity-high { background: #ffcdd2; color: #c62828; }
+
+        /* Mapa */
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        /* Modal de información */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #666;
+            background: none;
+            border: none;
+        }
+
+        .modal-close:hover {
+            color: #c62828;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 200px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal h2 {
+            color: #2d5016;
+            margin-bottom: 1rem;
+        }
+
+        .modal-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-section h3 {
+            color: #4a7c2c;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .modal-section p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .modal-section ul {
+            color: #666;
+            line-height: 1.8;
+            padding-left: 1.5rem;
+        }
+
+        /* Leyenda del mapa */
+        .map-legend {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 500;
+        }
+
+        .map-legend h4 {
+            color: #2d5016;
+            margin-bottom: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.3rem 0;
+        }
+
+        .legend-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .marker-plaga { background: #c62828; }
+        .marker-enfermedad { background: #f57c00; }
+        .marker-maleza { background: #2e7d32; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 50vh;
+            }
+
+            #map {
+                height: 50vh;
+            }
+
+            .map-legend {
+                bottom: 1rem;
+                right: 1rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Instrucciones */
+        .instructions {
+            background: #e3f2fd;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #2196f3;
+        }
+
+        .instructions p {
+            color: #1565c0;
+            font-size: 0.9rem;
+            margin: 0.3rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <img src="logo-agrosmart.png" alt="AgroSmart" class="logo" onerror="this.style.display='none'">
+            <h1>🗺️ Mapa de Plagas - Córdoba 2025</h1>
+        </div>
+        <a href="index.html" class="back-btn">← Volver</a>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="main-container">
+        <!-- Panel lateral -->
+        <div class="sidebar">
+            <!-- Tabs -->
+            <div class="sidebar-tabs">
+                <button class="tab active" onclick="switchTab('reportar')">📍 Reportar</button>
+                <button class="tab" onclick="switchTab('guia')">📚 Guía</button>
+                <button class="tab" onclick="switchTab('lista')">📋 Reportes</button>
+            </div>
+
+            <!-- Contenido: Reportar plaga -->
+            <div id="reportar" class="tab-content active">
+                <div class="instructions">
+                    <p><strong>📍 Instrucciones:</strong></p>
+                    <p>1. Haz clic en el mapa para marcar la ubicación</p>
+                    <p>2. Completa el formulario</p>
+                    <p>3. Presiona "Reportar plaga"</p>
+                </div>
+
+                <form id="reportForm">
+                    <div class="form-group">
+                        <label>Tipo de problema *</label>
+                        <select id="tipoPlaga" required>
+                            <option value="">Selecciona...</option>
+                            <option value="plaga">🐛 Plaga</option>
+                            <option value="enfermedad">🦠 Enfermedad</option>
+                            <option value="maleza">🌿 Maleza</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nombre de la plaga/enfermedad *</label>
+                        <input type="text" id="nombrePlaga" placeholder="Ej: Gusano cogollero" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cultivo afectado</label>
+                        <input type="text" id="cultivo" placeholder="Ej: Maíz, Soja, Trigo">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gravedad</label>
+                        <select id="gravedad">
+                            <option value="leve">Leve</option>
+                            <option value="moderada">Moderada</option>
+                            <option value="severa">Severa</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ubicación (haz clic en el mapa)</label>
+                        <input type="text" id="coordenadas" readonly placeholder="Latitud, Longitud">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Descripción</label>
+                        <textarea id="descripcion" placeholder="Describe los síntomas observados..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tu nombre</label>
+                        <input type="text" id="nombreUsuario" placeholder="Nombre (opcional)">
+                    </div>
+
+                    <button type="submit" class="btn-submit">📍 Reportar Plaga</button>
+                </form>
+            </div>
+
+            <!-- Contenido: Guía de plagas -->
+            <div id="guia" class="tab-content">
+                <h2 style="color: #2d5016; margin-bottom: 1rem;">📚 Guía de Plagas Comunes</h2>
+                <div class="plague-grid" id="plagueGuide"></div>
+            </div>
+
+            <!-- Contenido: Lista de reportes -->
+            <div id="lista" class="tab-content">
+                <h2 style="color: #2d5016; margin-bottom: 1rem;">📋 Reportes Activos</h2>
+                <div id="reportsList"></div>
+            </div>
+        </div>
+
+        <!-- Mapa -->
+        <div id="map"></div>
+
+        <!-- Leyenda del mapa -->
+        <div class="map-legend">
+            <h4>Leyenda</h4>
+            <div class="legend-item">
+                <div class="legend-marker marker-plaga"></div>
+                <span>Plaga</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker marker-enfermedad"></div>
+                <span>Enfermedad</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker marker-maleza"></div>
+                <span>Maleza</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de información de plagas -->
+    <div id="plagueModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">×</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Base de datos de plagas
+        const plagasDB = [
+            {
+                id: 1,
+                nombre: "Gusano Cogollero",
+                nombreCientifico: "Spodoptera frugiperda",
+                tipo: "plaga",
+                icon: "🐛",
+                gravedad: "high",
+                cultivos: ["Maíz", "Sorgo", "Algodón"],
+                descripcion: "Larva que se alimenta de hojas y cogollos, causando daños severos en cultivos de maíz.",
+                sintomas: [
+                    "Hojas con perforaciones irregulares",
+                    "Presencia de excrementos en el cogollo",
+                    "Daño en mazorcas tiernas"
+                ],
+                control: [
+                    "Control biológico con Trichogramma",
+                    "Insecticidas: Clorpirifós, Cipermetrina",
+                    "Rotación de cultivos",
+                    "Monitoreo con trampas de feromonas"
+                ]
+            },
+            {
+                id: 2,
+                nombre: "Roya de la Soja",
+                nombreCientifico: "Phakopsora pachyrhizi",
+                tipo: "enfermedad",
+                icon: "🦠",
+                gravedad: "high",
+                cultivos: ["Soja"],
+                descripcion: "Enfermedad fúngica que causa pústulas en las hojas, reduciendo la fotosíntesis.",
+                sintomas: [
+                    "Pústulas café-rojizas en el envés de las hojas",
+                    "Amarillamiento prematuro",
+                    "Defoliación temprana"
+                ],
+                control: [
+                    "Fungicidas triazoles + estrobilurinas",
+                    "Monitoreo constante desde V4-R1",
+                    "Aplicación preventiva cada 10-15 días",
+                    "Uso de variedades resistentes"
+                ]
+            },
+            {
+                id: 3,
+                nombre: "Yuyo Colorado",
+                nombreCientifico: "Amaranthus quitensis",
+                tipo: "maleza",
+                icon: "🌿",
+                gravedad: "medium",
+                cultivos: ["Soja", "Maíz", "Girasol"],
+                descripcion: "Maleza de hoja ancha altamente competitiva con resistencia a herbicidas.",
+                sintomas: [
+                    "Planta erecta de hasta 2m",
+                    "Hojas verdes con nervaduras rojizas",
+                    "Inflorescencias terminales densas"
+                ],
+                control: [
+                    "Herbicidas pre-emergentes (S-metolaclor)",
+                    "Control mecánico temprano",
+                    "Rotación de herbicidas",
+                    "Evitar producción de semillas"
+                ]
+            },
+            {
+                id: 4,
+                nombre: "Chinche Verde",
+                nombreCientifico: "Nezara viridula",
+                tipo: "plaga",
+                icon: "🪲",
+                gravedad: "medium",
+                cultivos: ["Soja", "Girasol"],
+                descripcion: "Insecto chupador que daña vainas y granos, afectando el rendimiento.",
+                sintomas: [
+                    "Granos vanos o arrugados",
+                    "Vainas con punciones",
+                    "Manchas en los granos"
+                ],
+                control: [
+                    "Umbral: 2 chinches/metro",
+                    "Insecticidas: Metamidofos, Endosulfan",
+                    "Aplicar cuando hay chinches adultas y ninfas",
+                    "Revisar lotes semanalmente en R3-R6"
+                ]
+            },
+            {
+                id: 5,
+                nombre: "Tizón Tardío",
+                nombreCientifico: "Phytophthora infestans",
+                tipo: "enfermedad",
+                icon: "🍂",
+                gravedad: "high",
+                cultivos: ["Papa", "Tomate"],
+                descripcion: "Enfermedad devastadora que puede destruir cultivos en pocos días.",
+                sintomas: [
+                    "Manchas acuosas en hojas",
+                    "Pudrición de tubérculos",
+                    "Moho blanco en envés de hojas"
+                ],
+                control: [
+                    "Fungicidas preventivos (Mancozeb, Metalaxil)",
+                    "Destruir plantas infectadas",
+                    "Evitar riego por aspersión",
+                    "Usar semilla certificada"
+                ]
+            },
+            {
+                id: 6,
+                nombre: "Sorgo de Alepo",
+                nombreCientifico: "Sorghum halepense",
+                tipo: "maleza",
+                icon: "🌾",
+                gravedad: "high",
+                cultivos: ["Maíz", "Soja", "Algodón"],
+                descripcion: "Maleza perenne agresiva con reproducción por semillas y rizomas.",
+                sintomas: [
+                    "Tallos erectos de hasta 2m",
+                    "Hojas largas con nervadura central blanca",
+                    "Rizomas subterráneos extensos"
+                ],
+                control: [
+                    "Glifosato en pre-siembra",
+                    "Graminicidas selectivos (Haloxifop)",
+                    "Control mecánico antes de floración",
+                    "Laboreo profundo para exponer rizomas"
+                ]
+            },
+            {
+                id: 7,
+                nombre: "Isoca de la Alfalfa",
+                nombreCientifico: "Colias lesbia",
+                tipo: "plaga",
+                icon: "🦋",
+                gravedad: "medium",
+                cultivos: ["Alfalfa", "Trébol"],
+                descripcion: "Larva defoliadora que afecta principalmente alfalfares.",
+                sintomas: [
+                    "Hojas con bordes comidos",
+                    "Presencia de larvas verdes",
+                    "Defoliación de plantas"
+                ],
+                control: [
+                    "Umbral: 20-30 larvas/m²",
+                    "Corte anticipado del forraje",
+                    "Bacillus thuringiensis",
+                    "Insecticidas: Cipermetrina"
+                ]
+            },
+            {
+                id: 8,
+                nombre: "Mancha Foliar",
+                nombreCientifico: "Cercospora spp.",
+                tipo: "enfermedad",
+                icon: "🍃",
+                gravedad: "low",
+                cultivos: ["Maní", "Soja"],
+                descripcion: "Enfermedad fúngica que causa manchas circulares en hojas.",
+                sintomas: [
+                    "Manchas circulares café con halo amarillo",
+                    "Defoliación en casos severos",
+                    "Reducción de área fotosintética"
+                ],
+                control: [
+                    "Fungicidas: Clorotalonil, Tebuconazol",
+                    "Rotación de cultivos",
+                    "Eliminar rastrojos infectados",
+                    "Monitoreo desde floración"
+                ]
+            }
+        ];
+
+        // Inicializar mapa centrado en Córdoba
+        const map = L.map('map').setView([-31.4201, -64.1888], 10);
+
+        // Capa satelital de OpenStreetMap (simula imagen satelital)
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 18
+        }).addTo(map);
+
+        // Capa de etiquetas sobre el satélite
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Array para almacenar reportes
+        let reportes = [];
+        let selectedLocation = null;
+        let tempMarker = null;
+
+        // Click en el mapa para seleccionar ubicación
+        map.on('click', function(e) {
+            selectedLocation = e.latlng;
+            document.getElementById('coordenadas').value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+            
+            // Remover marcador temporal anterior
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+            }
+            
+            // Agregar marcador temporal
+            tempMarker = L.marker(e.latlng, {
+                icon: L.divIcon({
+                    className: 'temp-marker',
+                    html: '<div style="background: #2196f3; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [30, 30]
+                })
+            }).addTo(map);
+        });
+
+        // Renderizar guía de plagas
+        function renderPlagueGuide() {
+            const container = document.getElementById('plagueGuide');
+            container.innerHTML = plagasDB.map(plaga => `
+                <div class="plague-card" onclick="showPlagueInfo(${plaga.id})">
+                    <div class="plague-card-header">
+                        <div class="plague-icon">${plaga.icon}</div>
+                        <div class="plague-info">
+                            <h3>${plaga.nombre}</h3>
+                            <span class="plague-severity severity-${plaga.gravedad}">
+                                ${plaga.gravedad === 'high' ? 'Alta' : plaga.gravedad === 'medium' ? 'Media' : 'Baja'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Mostrar información detallada de la plaga
+        function showPlagueInfo(id) {
+            const plaga = plagasDB.find(p => p.id === id);
+            if (!plaga) return;
+
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div class="modal-image">${plaga.icon}</div>
+                <h2>${plaga.nombre}</h2>
+                <p style="color: #888; font-style: italic; margin-bottom: 1rem;">${plaga.nombreCientifico}</p>
+                
+                <span class="plague-severity severity-${plaga.gravedad}">
+                    Gravedad: ${plaga.gravedad === 'high' ? 'Alta' : plaga.gravedad === 'medium' ? 'Media' : 'Baja'}
+                </span>
+                
+                <div class="modal-section">
+                    <h3>🌾 Cultivos afectados</h3>
+                    <p>${plaga.cultivos.join(', ')}</p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>📝 Descripción</h3>
+                    <p>${plaga.descripcion}</p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>⚠️ Síntomas</h3>
+                    <ul>
+                        ${plaga.sintomas.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>🛡️ Cómo combatirlo</h3>
+                    <ul>
+                        ${plaga.control.map(c => `<li>${c}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            
+            document.getElementById('plagueModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('plagueModal').classList.remove('active');
+        }
+
+        // Cambiar entre tabs
+        function switchTab(tabName) {
+            // Ocultar todos los contenidos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remover clase active de todos los tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Mostrar contenido seleccionado
+            document.getElementById(tabName).classList.add('active');
+            
+            // Activar tab clickeado
+            event.target.classList.add('active');
+        }
+
+        // Enviar formulario de reporte
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!selectedLocation) {
+                alert('⚠️ Por favor, haz clic en el mapa para seleccionar la ubicación');
+                return;
+            }
+            
+            const reporte = {
+                id: Date.now(),
+                tipo: document.getElementById('tipoPlaga').value,
+                nombre: document.getElementById('nombrePlaga').value,
+                cultivo: document.getElementById('cultivo').value,
+                gravedad: document.getElementById('gravedad').value,
+                lat: selectedLocation.lat,
+                lng: selectedLocation.lng,
+                descripcion: document.getElementById('descripcion').value,
+                usuario: document.getElementById('nombreUsuario').value || 'Anónimo',
+                fecha: new Date().toLocaleDateString()
+            };
+            
+            reportes.push(reporte);
+            agregarMarcadorMapa(reporte);
+            actualizarListaReportes();
+            
+            // Limpiar formulario
+            this.reset();
+            document.getElementById('coordenadas').value = '';
+            selectedLocation = null;
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+                tempMarker = null;
+            }
+            
+            alert('✅ Reporte enviado exitosamente');
+        });
+
+        // Agregar marcador al mapa
+        function agregarMarcadorMapa(reporte) {
+            const color = reporte.tipo === 'plaga' ? '#c62828' : 
+                         reporte
+
+                         <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Plagas - AgroSmart</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            position: relative;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            height: 40px;
+        }
+
+        .back-btn {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 2px solid white;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .back-btn:hover {
+            background: white;
+            color: #2d5016;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+        }
+
+        /* Layout principal */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+
+        /* Panel lateral */
+        .sidebar {
+            width: 400px;
+            background: white;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            background: #f0f0f0;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            background: #f0f0f0;
+            border: none;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: white;
+            color: #4a7c2c;
+            border-bottom: 3px solid #4a7c2c;
+        }
+
+        .tab:hover {
+            background: #e8e8e8;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 1.5rem;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Formulario de reporte */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4a7c2c;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:hover {
+            background: #ff8555;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        /* Guía de plagas */
+        .plague-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .plague-card {
+            background: #f9f9f9;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .plague-card:hover {
+            border-color: #4a7c2c;
+            box-shadow: 0 5px 15px rgba(74, 124, 44, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .plague-card-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .plague-icon {
+            width: 60px;
+            height: 60px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .plague-info h3 {
+            color: #2d5016;
+            margin-bottom: 0.3rem;
+        }
+
+        .plague-severity {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .severity-low { background: #c8e6c9; color: #2e7d32; }
+        .severity-medium { background: #ffe082; color: #f57c00; }
+        .severity-high { background: #ffcdd2; color: #c62828; }
+
+        /* Mapa */
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        /* Modal de información */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #666;
+            background: none;
+            border: none;
+        }
+
+        .modal-close:hover {
+            color: #c62828;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 200px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal h2 {
+            color: #2d5016;
+            margin-bottom: 1rem;
+        }
+
+        .modal-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-section h3 {
+            color: #4a7c2c;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .modal-section p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .modal-section ul {
+            color: #666;
+            line-height: 1.8;
+            padding-left: 1.5rem;
+        }
+
+        /* Leyenda del mapa */
+        .map-legend {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 500;
+        }
+
+        .map-legend h4 {
+            color: #2d5016;
+            margin-bottom: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.3rem 0;
+        }
+
+        .legend-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .marker-plaga { background: #c62828; }
+        .marker-enfermedad { background: #f57c00; }
+        .marker-maleza { background: #2e7d32; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 50vh;
+            }
+
+            #map {
+                height: 50vh;
+            }
+
+            .map-legend {
+                bottom: 1rem;
+                right: 1rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Instrucciones */
+        .instructions {
+            background: #e3f2fd;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #2196f3;
+        }
+
+        .instructions p {
+            color: #1565c0;
+            font-size: 0.9rem;
+            margin: 0.3rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <img src="logo-agrosmart.png" alt="AgroSmart" class="logo" onerror="this.style.display='none'">
+            <h1>🗺️ Mapa de Plagas - Córdoba 2025</h1>
+        </div>
+        <a href="index.html" class="back-btn">← Volver</a>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="main-container">
+        <!-- Panel lateral -->
+        <div class="sidebar">
+            <!-- Tabs -->
+            <div class="sidebar-tabs">
+                <button class="tab active" onclick="switchTab('reportar')">📍 Reportar</button>
+                <button class="tab" onclick="switchTab('guia')">📚 Guía</button>
+                <button class="tab" onclick="switchTab('lista')">📋 Reportes</button>
+            </div>
+
+            <!-- Contenido: Reportar plaga -->
+            <div id="reportar" class="tab-content active">
+                <div class="instructions">
+                    <p><strong>📍 Instrucciones:</strong></p>
+                    <p>1. Haz clic en el mapa para marcar la ubicación</p>
+                    <p>2. Completa el formulario</p>
+                    <p>3. Presiona "Reportar plaga"</p>
+                </div>
+
+                <form id="reportForm">
+                    <div class="form-group">
+                        <label>Tipo de problema *</label>
+                        <select id="tipoPlaga" required>
+                            <option value="">Selecciona...</option>
+                            <option value="plaga">🐛 Plaga</option>
+                            <option value="enfermedad">🦠 Enfermedad</option>
+                            <option value="maleza">🌿 Maleza</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nombre de la plaga/enfermedad *</label>
+                        <input type="text" id="nombrePlaga" placeholder="Ej: Gusano cogollero" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cultivo afectado</label>
+                        <input type="text" id="cultivo" placeholder="Ej: Maíz, Soja, Trigo">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gravedad</label>
+                        <select id="gravedad">
+                            <option value="leve">Leve</option>
+                            <option value="moderada">Moderada</option>
+                            <option value="severa">Severa</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ubicación (haz clic en el mapa)</label>
+                        <input type="text" id="coordenadas" readonly placeholder="Latitud, Longitud">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Descripción</label>
+                        <textarea id="descripcion" placeholder="Describe los síntomas observados..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tu nombre</label>
+                        <input type="text" id="nombreUsuario" placeholder="Nombre (opcional)">
+                    </div>
+
+                    <button type="submit" class="btn-submit">📍 Reportar Plaga</button>
+                </form>
+            </div>
+
+            <!-- Contenido: Guía de plagas -->
+            <div id="guia" class="tab-content">
+                <h2 style="color: #2d5016; margin-bottom: 1rem;">📚 Guía de Plagas Comunes</h2>
+                <div class="plague-grid" id="plagueGuide"></div>
+            </div>
+
+            <!-- Contenido: Lista de reportes -->
+            <div id="lista" class="tab-content">
+                <h2 style="color: #2d5016; margin-bottom: 1rem;">📋 Reportes Activos</h2>
+                <div id="reportsList"></div>
+            </div>
+        </div>
+
+        <!-- Mapa -->
+        <div id="map"></div>
+
+        <!-- Leyenda del mapa -->
+        <div class="map-legend">
+            <h4>Leyenda</h4>
+            <div class="legend-item">
+                <div class="legend-marker marker-plaga"></div>
+                <span>Plaga</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker marker-enfermedad"></div>
+                <span>Enfermedad</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker marker-maleza"></div>
+                <span>Maleza</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de información de plagas -->
+    <div id="plagueModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">×</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Base de datos de plagas
+        const plagasDB = [
+            {
+                id: 1,
+                nombre: "Gusano Cogollero",
+                nombreCientifico: "Spodoptera frugiperda",
+                tipo: "plaga",
+                icon: "🐛",
+                gravedad: "high",
+                cultivos: ["Maíz", "Sorgo", "Algodón"],
+                descripcion: "Larva que se alimenta de hojas y cogollos, causando daños severos en cultivos de maíz.",
+                sintomas: [
+                    "Hojas con perforaciones irregulares",
+                    "Presencia de excrementos en el cogollo",
+                    "Daño en mazorcas tiernas"
+                ],
+                control: [
+                    "Control biológico con Trichogramma",
+                    "Insecticidas: Clorpirifós, Cipermetrina",
+                    "Rotación de cultivos",
+                    "Monitoreo con trampas de feromonas"
+                ]
+            },
+            {
+                id: 2,
+                nombre: "Roya de la Soja",
+                nombreCientifico: "Phakopsora pachyrhizi",
+                tipo: "enfermedad",
+                icon: "🦠",
+                gravedad: "high",
+                cultivos: ["Soja"],
+                descripcion: "Enfermedad fúngica que causa pústulas en las hojas, reduciendo la fotosíntesis.",
+                sintomas: [
+                    "Pústulas café-rojizas en el envés de las hojas",
+                    "Amarillamiento prematuro",
+                    "Defoliación temprana"
+                ],
+                control: [
+                    "Fungicidas triazoles + estrobilurinas",
+                    "Monitoreo constante desde V4-R1",
+                    "Aplicación preventiva cada 10-15 días",
+                    "Uso de variedades resistentes"
+                ]
+            },
+            {
+                id: 3,
+                nombre: "Yuyo Colorado",
+                nombreCientifico: "Amaranthus quitensis",
+                tipo: "maleza",
+                icon: "🌿",
+                gravedad: "medium",
+                cultivos: ["Soja", "Maíz", "Girasol"],
+                descripcion: "Maleza de hoja ancha altamente competitiva con resistencia a herbicidas.",
+                sintomas: [
+                    "Planta erecta de hasta 2m",
+                    "Hojas verdes con nervaduras rojizas",
+                    "Inflorescencias terminales densas"
+                ],
+                control: [
+                    "Herbicidas pre-emergentes (S-metolaclor)",
+                    "Control mecánico temprano",
+                    "Rotación de herbicidas",
+                    "Evitar producción de semillas"
+                ]
+            },
+            {
+                id: 4,
+                nombre: "Chinche Verde",
+                nombreCientifico: "Nezara viridula",
+                tipo: "plaga",
+                icon: "🪲",
+                gravedad: "medium",
+                cultivos: ["Soja", "Girasol"],
+                descripcion: "Insecto chupador que daña vainas y granos, afectando el rendimiento.",
+                sintomas: [
+                    "Granos vanos o arrugados",
+                    "Vainas con punciones",
+                    "Manchas en los granos"
+                ],
+                control: [
+                    "Umbral: 2 chinches/metro",
+                    "Insecticidas: Metamidofos, Endosulfan",
+                    "Aplicar cuando hay chinches adultas y ninfas",
+                    "Revisar lotes semanalmente en R3-R6"
+                ]
+            },
+            {
+                id: 5,
+                nombre: "Tizón Tardío",
+                nombreCientifico: "Phytophthora infestans",
+                tipo: "enfermedad",
+                icon: "🍂",
+                gravedad: "high",
+                cultivos: ["Papa", "Tomate"],
+                descripcion: "Enfermedad devastadora que puede destruir cultivos en pocos días.",
+                sintomas: [
+                    "Manchas acuosas en hojas",
+                    "Pudrición de tubérculos",
+                    "Moho blanco en envés de hojas"
+                ],
+                control: [
+                    "Fungicidas preventivos (Mancozeb, Metalaxil)",
+                    "Destruir plantas infectadas",
+                    "Evitar riego por aspersión",
+                    "Usar semilla certificada"
+                ]
+            },
+            {
+                id: 6,
+                nombre: "Sorgo de Alepo",
+                nombreCientifico: "Sorghum halepense",
+                tipo: "maleza",
+                icon: "🌾",
+                gravedad: "high",
+                cultivos: ["Maíz", "Soja", "Algodón"],
+                descripcion: "Maleza perenne agresiva con reproducción por semillas y rizomas.",
+                sintomas: [
+                    "Tallos erectos de hasta 2m",
+                    "Hojas largas con nervadura central blanca",
+                    "Rizomas subterráneos extensos"
+                ],
+                control: [
+                    "Glifosato en pre-siembra",
+                    "Graminicidas selectivos (Haloxifop)",
+                    "Control mecánico antes de floración",
+                    "Laboreo profundo para exponer rizomas"
+                ]
+            },
+            {
+                id: 7,
+                nombre: "Isoca de la Alfalfa",
+                nombreCientifico: "Colias lesbia",
+                tipo: "plaga",
+                icon: "🦋",
+                gravedad: "medium",
+                cultivos: ["Alfalfa", "Trébol"],
+                descripcion: "Larva defoliadora que afecta principalmente alfalfares.",
+                sintomas: [
+                    "Hojas con bordes comidos",
+                    "Presencia de larvas verdes",
+                    "Defoliación de plantas"
+                ],
+                control: [
+                    "Umbral: 20-30 larvas/m²",
+                    "Corte anticipado del forraje",
+                    "Bacillus thuringiensis",
+                    "Insecticidas: Cipermetrina"
+                ]
+            },
+            {
+                id: 8,
+                nombre: "Mancha Foliar",
+                nombreCientifico: "Cercospora spp.",
+                tipo: "enfermedad",
+                icon: "🍃",
+                gravedad: "low",
+                cultivos: ["Maní", "Soja"],
+                descripcion: "Enfermedad fúngica que causa manchas circulares en hojas.",
+                sintomas: [
+                    "Manchas circulares café con halo amarillo",
+                    "Defoliación en casos severos",
+                    "Reducción de área fotosintética"
+                ],
+                control: [
+                    "Fungicidas: Clorotalonil, Tebuconazol",
+                    "Rotación de cultivos",
+                    "Eliminar rastrojos infectados",
+                    "Monitoreo desde floración"
+                ]
+            }
+        ];
+
+        // Inicializar mapa centrado en Córdoba
+        const map = L.map('map').setView([-31.4201, -64.1888], 10);
+
+        // Capa satelital de OpenStreetMap (simula imagen satelital)
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 18
+        }).addTo(map);
+
+        // Capa de etiquetas sobre el satélite
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Array para almacenar reportes
+        let reportes = [];
+        let selectedLocation = null;
+        let tempMarker = null;
+
+        // Click en el mapa para seleccionar ubicación
+        map.on('click', function(e) {
+            selectedLocation = e.latlng;
+            document.getElementById('coordenadas').value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+            
+            // Remover marcador temporal anterior
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+            }
+            
+            // Agregar marcador temporal
+            tempMarker = L.marker(e.latlng, {
+                icon: L.divIcon({
+                    className: 'temp-marker',
+                    html: '<div style="background: #2196f3; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [30, 30]
+                })
+            }).addTo(map);
+        });
+
+        // Renderizar guía de plagas
+        function renderPlagueGuide() {
+            const container = document.getElementById('plagueGuide');
+            container.innerHTML = plagasDB.map(plaga => `
+                <div class="plague-card" onclick="showPlagueInfo(${plaga.id})">
+                    <div class="plague-card-header">
+                        <div class="plague-icon">${plaga.icon}</div>
+                        <div class="plague-info">
+                            <h3>${plaga.nombre}</h3>
+                            <span class="plague-severity severity-${plaga.gravedad}">
+                                ${plaga.gravedad === 'high' ? 'Alta' : plaga.gravedad === 'medium' ? 'Media' : 'Baja'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Mostrar información detallada de la plaga
+        function showPlagueInfo(id) {
+            const plaga = plagasDB.find(p => p.id === id);
+            if (!plaga) return;
+
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div class="modal-image">${plaga.icon}</div>
+                <h2>${plaga.nombre}</h2>
+                <p style="color: #888; font-style: italic; margin-bottom: 1rem;">${plaga.nombreCientifico}</p>
+                
+                <span class="plague-severity severity-${plaga.gravedad}">
+                    Gravedad: ${plaga.gravedad === 'high' ? 'Alta' : plaga.gravedad === 'medium' ? 'Media' : 'Baja'}
+                </span>
+                
+                <div class="modal-section">
+                    <h3>🌾 Cultivos afectados</h3>
+                    <p>${plaga.cultivos.join(', ')}</p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>📝 Descripción</h3>
+                    <p>${plaga.descripcion}</p>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>⚠️ Síntomas</h3>
+                    <ul>
+                        ${plaga.sintomas.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="modal-section">
+                    <h3>🛡️ Cómo combatirlo</h3>
+                    <ul>
+                        ${plaga.control.map(c => `<li>${c}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            
+            document.getElementById('plagueModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('plagueModal').classList.remove('active');
+        }
+
+        // Cambiar entre tabs
+        function switchTab(tabName) {
+            // Ocultar todos los contenidos
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remover clase active de todos los tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Mostrar contenido seleccionado
+            document.getElementById(tabName).classList.add('active');
+            
+            // Activar tab clickeado
+            event.target.classList.add('active');
+        }
+
+        // Enviar formulario de reporte
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!selectedLocation) {
+                alert('⚠️ Por favor, haz clic en el mapa para seleccionar la ubicación');
+                return;
+            }
+            
+            const reporte = {
+                id: Date.now(),
+                tipo: document.getElementById('tipoPlaga').value,
+                nombre: document.getElementById('nombrePlaga').value,
+                cultivo: document.getElementById('cultivo').value,
+                gravedad: document.getElementById('gravedad').value,
+                lat: selectedLocation.lat,
+                lng: selectedLocation.lng,
+                descripcion: document.getElementById('descripcion').value,
+                usuario: document.getElementById('nombreUsuario').value || 'Anónimo',
+                fecha: new Date().toLocaleDateString()
+            };
+            
+            reportes.push(reporte);
+            agregarMarcadorMapa(reporte);
+            actualizarListaReportes();
+            
+            // Limpiar formulario
+            this.reset();
+            document.getElementById('coordenadas').value = '';
+            selectedLocation = null;
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+                tempMarker = null;
+            }
+            
+            alert('✅ Reporte enviado exitosamente');
+        });
+
+        // Agregar marcador al mapa
+        function agregarMarcadorMapa(reporte) {
+            const color = reporte.tipo === 'plaga' ? '#c62828' : 
+                         reporte.tipo === 'enfermedad' ? '#f57c00' : '#2e7d32';
+            
+            const icon = reporte.tipo === 'plaga' ? '🐛' : 
+                        reporte.tipo === 'enfermedad' ? '🦠' : '🌿';
+            
+            const marker = L.marker([reporte.lat, reporte.lng], {
+                icon: L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div style="background: ${color}; width: 35px; height: 35px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">${icon}</div>`,
+                    iconSize: [35, 35]
+                })
+            }).addTo(map);
+            
+            marker.bindPopup(`
+                <div style="min-width: 200px;">
+                    <h3 style="color: ${color}; margin-bottom: 0.5rem;">${icon} ${reporte.nombre}</h3>
+                    <p style="margin: 0.3rem 0;"><strong>Tipo:</strong> ${reporte.tipo}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Cultivo:</strong> ${reporte.cultivo || 'No especificado'}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Gravedad:</strong> ${reporte.gravedad}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Reportado por:</strong> ${reporte.usuario}</p>
+                    <p style="margin: 0.3rem 0;"><strong>Fecha:</strong> ${reporte.fecha}</p>
+                    ${reporte.descripcion ? `<p style="margin-top: 0.5rem; font-style: italic;">${reporte.descripcion}</p>` : ''}
+                </div>
+            `);
+        }
+
+        // Actualizar lista de reportes
+        function actualizarListaReportes() {
+            const container = document.getElementById('reportsList');
+            
+            if (reportes.length === 0) {
+                container.innerHTML = '<p style="color: #888; text-align: center; padding: 2rem;">No hay reportes aún. ¡Sé el primero en reportar!</p>';
+                return;
+            }
+            
+            container.innerHTML = reportes.slice().reverse().map(reporte => {
+                const color = reporte.tipo === 'plaga' ? '#c62828' : 
+                             reporte.tipo === 'enfermedad' ? '#f57c00' : '#2e7d32';
+                const icon = reporte.tipo === 'plaga' ? '🐛' : 
+                            reporte.tipo === 'enfermedad' ? '🦠' : '🌿';
+                
+                return `
+                    <div class="plague-card" onclick="verReporteEnMapa(${reporte.id})">
+                        <div class="plague-card-header">
+                            <div class="plague-icon" style="background: ${color}20;">${icon}</div>
+                            <div class="plague-info">
+                                <h3>${reporte.nombre}</h3>
+                                <p style="color: #888; font-size: 0.9rem; margin: 0.2rem 0;">
+                                    ${reporte.cultivo || 'Sin cultivo'} - ${reporte.fecha}
+                                </p>
+                                <span class="plague-severity severity-${reporte.gravedad === 'severa' ? 'high' : reporte.gravedad === 'moderada' ? 'medium' : 'low'}">
+                                    ${reporte.gravedad}
+                                </span>
+                            </div>
+                        </div>
+                        ${reporte.descripcion ? `<p style="margin-top: 0.8rem; color: #666; font-size: 0.9rem;">${reporte.descripcion}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Ver reporte en el mapa
+        function verReporteEnMapa(id) {
+            const reporte = reportes.find(r => r.id === id);
+            if (reporte) {
+                map.setView([reporte.lat, reporte.lng], 14);
+            }
+        }
+
+        // Agregar algunos reportes de ejemplo
+        function agregarReportesEjemplo() {
+            const ejemplos = [
+                {
+                    id: Date.now() + 1,
+                    tipo: 'plaga',
+                    nombre: 'Gusano Cogollero',
+                    cultivo: 'Maíz',
+                    gravedad: 'severa',
+                    lat: -31.4201,
+                    lng: -64.1888,
+                    descripcion: 'Infestación severa detectada en lote de maíz. Presencia de larvas en cogollos.',
+                    usuario: 'Juan Pérez',
+                    fecha: '20/10/2024'
+                },
+                {
+                    id: Date.now() + 2,
+                    tipo: 'enfermedad',
+                    nombre: 'Roya de la Soja',
+                    cultivo: 'Soja',
+                    gravedad: 'moderada',
+                    lat: -31.3500,
+                    lng: -64.2500,
+                    descripcion: 'Primeros síntomas de roya detectados en estado R3. Aplicación preventiva realizada.',
+                    usuario: 'María González',
+                    fecha: '19/10/2024'
+                },
+                {
+                    id: Date.now() + 3,
+                    tipo: 'maleza',
+                    nombre: 'Yuyo Colorado',
+                    cultivo: 'Soja',
+                    gravedad: 'leve',
+                    lat: -31.4800,
+                    lng: -64.1200,
+                    descripcion: 'Presencia moderada de yuyo colorado resistente a glifosato.',
+                    usuario: 'Carlos Martínez',
+                    fecha: '18/10/2024'
+                },
+                {
+                    id: Date.now() + 4,
+                    tipo: 'plaga',
+                    nombre: 'Chinche Verde',
+                    cultivo: 'Soja',
+                    gravedad: 'moderada',
+                    lat: -31.3800,
+                    lng: -64.1500,
+                    descripcion: 'Población de chinches por encima del umbral de daño económico en R5.',
+                    usuario: 'Ana Silva',
+                    fecha: '21/10/2024'
+                },
+                {
+                    id: Date.now() + 5,
+                    tipo: 'enfermedad',
+                    nombre: 'Tizón Tardío',
+                    cultivo: 'Papa',
+                    gravedad: 'severa',
+                    lat: -31.4500,
+                    lng: -64.2200,
+                    descripcion: 'Condiciones de alta humedad favorecieron el desarrollo rápido de la enfermedad.',
+                    usuario: 'Roberto Díaz',
+                    fecha: '22/10/2024'
+                }
+            ];
+            
+            ejemplos.forEach(reporte => {
+                reportes.push(reporte);
+                agregarMarcadorMapa(reporte);
+            });
+            
+            actualizarListaReportes();
+        }
+
+        // Inicializar
+        renderPlagueGuide();
+        agregarReportesEjemplo();
+
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('plagueModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Guardar en base de datos (placeholder para MySQL)
+        function guardarEnBaseDatos(reporte) {
+            // Aquí se conectará con la API backend para guardar en MySQL
+            console.log('Guardando en base de datos:', reporte);
+            
+            // Ejemplo de estructura para la API:
+            /*
+            fetch('http://localhost:5000/api/plagas', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(reporte)
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Guardado exitoso:', data);
+            })
+            .catch(error => {
+                console.error('Error al guardar:', error);
+            });
+            */
+        }
+    </script>
+</body>
+</html>
